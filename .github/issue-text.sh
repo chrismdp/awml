@@ -64,7 +64,7 @@ renamed="$(jq -r '[.[] | select(.event == "renamed")] | last | .created_at // ""
 edited="$(jq -r '.lastEditedAt // ""' <<< "$issue")"
 if [[ "$renamed" > "$edited" ]]; then edited="$renamed"; fi
 why=""
-if ! { [ "$labeller" = "awml-factory[bot]" ] && [ "$labeller_type" = Bot ]; } && ! may_write "$labeller"; then
+if ! { [ "$labeller" = "chrismdp-factory[bot]" ] && [ "$labeller_type" = Bot ]; } && ! may_write "$labeller"; then
   why="The build label was last added by someone without write access, so it doesn't approve the issue."
 elif [ -z "$labelled" ]; then
   why="The issue has never had the build label."
@@ -89,7 +89,7 @@ done < <(jq -r '[.[] | select(.author.__typename == "User") | .author.login // e
   fi
   jq -r --arg labelled "$labelled" --argjson writers "$(jq -nc '$ARGS.positional' --args "${writers[@]}")" \
     '.[] | select((.author.__typename == "User" and (.author.login | IN($writers[])))
-        or (.author.__typename == "Bot" and (.author.login | IN("awml-factory", "awml-factory[bot]"))
+        or (.author.__typename == "Bot" and (.author.login | IN("chrismdp-factory", "chrismdp-factory[bot]"))
           and (.bodyHTML | test("^<p[^>]*><strong>The fixer referred findings back\\.</strong>"))
           and $labelled != "" and .createdAt < $labelled and (.lastEditedAt // "") < $labelled))
       | "## Comment by \(.author.login), \(.createdAt), \(.url)\n\n\(.bodyHTML)\n"' "$remarks"
