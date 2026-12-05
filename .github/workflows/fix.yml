@@ -106,7 +106,7 @@ jobs:
           pull=""
           while IFS= read -r candidate; do
             login="$(jq -r .user.login <<< "$candidate")"
-            if { [ "$login" = "awml-factory[bot]" ] && [ "$(jq -r .user.type <<< "$candidate")" = Bot ]; } || may_write "$login"; then
+            if { [ "$login" = "chrismdp-factory[bot]" ] && [ "$(jq -r .user.type <<< "$candidate")" = Bot ]; } || may_write "$login"; then
               pull="$candidate"
               break
             fi
@@ -124,7 +124,7 @@ jobs:
           # The run's list of pull requests holds the app's even when a stranger's pull request from
           # the same branch started it, so the person who started the run must be trusted too.
           actor="$(jq -r '.triggering_actor.login // ""' <<< "$run")"
-          if ! { [ "$actor" = "awml-factory[bot]" ] && [ "$(jq -r '.triggering_actor.type // ""' <<< "$run")" = Bot ]; } &&
+          if ! { [ "$actor" = "chrismdp-factory[bot]" ] && [ "$(jq -r '.triggering_actor.type // ""' <<< "$run")" = Bot ]; } &&
             ! may_write "$actor"; then
             leave "CI's run was started by someone who may not write here, so it's left alone."
           fi
@@ -664,9 +664,9 @@ jobs:
           APP_SLUG: ${{ steps.app.outputs.app-slug }}
           GH_TOKEN: ${{ steps.app.outputs.token }}
         run: |
-          # The other workflows know the factory's commits by awml-factory[bot], so no other app commits.
-          if [ "$APP_SLUG" != awml-factory ]; then
-            echo "The app is $APP_SLUG, but the factory's commits are known as awml-factory[bot]'s, so nothing is committed."
+          # The other workflows know the factory's commits by chrismdp-factory[bot], so no other app commits.
+          if [ "$APP_SLUG" != chrismdp-factory ]; then
+            echo "The app is $APP_SLUG, but the factory's commits are known as chrismdp-factory[bot]'s, so nothing is committed."
             exit 1
           fi
           id="$(gh api "users/$APP_SLUG%5Bbot%5D" --jq .id)"

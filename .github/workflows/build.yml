@@ -78,7 +78,7 @@ jobs:
           }
           labeller="$(jq -r '[.[] | select(.event == "labeled")] | last | .actor.login // ""' <<< "$events")"
           labeller_type="$(jq -r '[.[] | select(.event == "labeled")] | last | .actor.type // ""' <<< "$events")"
-          if ! { [ "$labeller" = "awml-factory[bot]" ] && [ "$labeller_type" = Bot ]; } && ! may_write "$labeller"; then
+          if ! { [ "$labeller" = "chrismdp-factory[bot]" ] && [ "$labeller_type" = Bot ]; } && ! may_write "$labeller"; then
             printf '**The build stopped before drafting.** The build label was last added by someone without write access to this repository, so it doesn'"'"'t approve the issue. It must be added by someone with write access. [The run](%s)\n' \
               "$run_url" > "$RUNNER_TEMP/stopped.md"
             gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/stopped.md"
@@ -625,7 +625,7 @@ jobs:
           # Only the app's own pull request from this repository counts: anyone may open one of their
           # own from the branch, which the build leaves alone.
           number="$(gh api "repos/$GITHUB_REPOSITORY/pulls?head=$GITHUB_REPOSITORY_OWNER:$BRANCH&base=main&state=open" |
-            jq -r --arg repository "$GITHUB_REPOSITORY" '[.[] | select(.user.login == "awml-factory[bot]" and .user.type == "Bot" and
+            jq -r --arg repository "$GITHUB_REPOSITORY" '[.[] | select(.user.login == "chrismdp-factory[bot]" and .user.type == "Bot" and
               .head.repo.full_name == $repository) | .number] | first // empty')"
           case "$number" in *[!0-9]*) echo "The open pull request's number isn't a number: $number"; exit 1 ;; esac
           if [ -n "$number" ]; then
@@ -648,9 +648,9 @@ jobs:
           BRANCH_HEAD: ${{ steps.branch.outputs.head }}
           GH_TOKEN: ${{ steps.app.outputs.token }}
         run: |
-          # The other workflows know the factory's commits by awml-factory[bot], so no other app commits.
-          if [ "$APP_SLUG" != awml-factory ]; then
-            echo "The app is $APP_SLUG, but the factory's commits are known as awml-factory[bot]'s, so nothing is committed."
+          # The other workflows know the factory's commits by chrismdp-factory[bot], so no other app commits.
+          if [ "$APP_SLUG" != chrismdp-factory ]; then
+            echo "The app is $APP_SLUG, but the factory's commits are known as chrismdp-factory[bot]'s, so nothing is committed."
             exit 1
           fi
           id="$(gh api "users/$APP_SLUG%5Bbot%5D" --jq .id)"

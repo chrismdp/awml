@@ -129,7 +129,7 @@ jobs:
             echo "This pull request is from a fork, so it isn't reviewed: a session that read it would hold the maintainer's login token. A person with write access must review and merge it."
             exit 1
           fi
-          if [ "$AUTHOR" = "awml-factory[bot]" ] && [ "$AUTHOR_TYPE" = Bot ]; then
+          if [ "$AUTHOR" = "chrismdp-factory[bot]" ] && [ "$AUTHOR_TYPE" = Bot ]; then
             exit 0
           fi
           # Trust is by the opener's permission on this repository, read from GitHub, not their
@@ -323,7 +323,7 @@ jobs:
     if: >-
       !cancelled() && needs.review.result == 'success' && startsWith(github.head_ref, 'build/issue-') &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.user.login == 'awml-factory[bot]' && github.event.pull_request.user.type == 'Bot'
+      github.event.pull_request.user.login == 'chrismdp-factory[bot]' && github.event.pull_request.user.type == 'Bot'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     # The host's own folder: what the host reads after a session, which no session can write, in a

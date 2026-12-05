@@ -68,7 +68,7 @@ func landPulls(user, sha string) string {
   "api repos/owner/repo/pulls?head=owner:build/issue-120&base=main&state=open"*) answer <<< '` + pulls + `' ;;
   "api --paginate repos/owner/repo/issues/120/events"*) answer <<< '[
     {"event": "labeled", "label": {"name": "build"}, "actor": {"login": "the-maintainer", "type": "User"}},
-    {"event": "labeled", "label": {"name": "build"}, "actor": {"login": "awml-factory[bot]", "type": "Bot"}}]' ;;
+    {"event": "labeled", "label": {"name": "build"}, "actor": {"login": "chrismdp-factory[bot]", "type": "Bot"}}]' ;;
   "api graphql"*) answer <<< '{"data": {"repository": {"issue": {"labels": {"nodes": [{"name": "tool"}, {"name": "build"}]}}}}}' ;;` + permissions
 }
 
@@ -84,7 +84,7 @@ func TestLandExitsQuietlyUnlessEveryCheckPassedOnTheHead(t *testing.T) {
 		landJob("Classify", "completed", "success"), landJob("report", "completed", "skipped"))
 
 	r := newRehearsal(t)
-	r.run(ready, map[string]string{"CI_RUN": "77"}, landRun("pull_request", "build/issue-120")+passed+landPulls("awml-factory[bot]", head))
+	r.run(ready, map[string]string{"CI_RUN": "77"}, landRun("pull_request", "build/issue-120")+passed+landPulls("chrismdp-factory[bot]", head))
 	r.mustPass()
 	if r.outputs["ready"] != "true" || r.outputs["pr"] != "8" || r.outputs["head_sha"] != head ||
 		r.outputs["labeller"] != "owner" || r.outputs["classify"] != "https://github.com/owner/repo/actions/runs/77/job/1" {
@@ -92,28 +92,28 @@ func TestLandExitsQuietlyUnlessEveryCheckPassedOnTheHead(t *testing.T) {
 	}
 
 	quiet := map[string]string{
-		"a push's run":            landRun("push", "build/issue-120") + passed + landPulls("awml-factory[bot]", head),
-		"a person's branch":       landRun("pull_request", "scones") + passed + landPulls("awml-factory[bot]", head),
-		"a failed review":         landRun("pull_request", "build/issue-120") + landJobs(landJob("test (1.22)", "completed", "success"), landJob("test (stable)", "completed", "success"), landJob("Bug review", "completed", "failure"), landJob("Security review", "completed", "success"), landJob("Classify", "completed", "skipped")) + landPulls("awml-factory[bot]", head),
-		"a failed test":           landRun("pull_request", "build/issue-120") + landJobs(landJob("test (1.22)", "completed", "failure"), landJob("test (stable)", "completed", "success"), landJob("Bug review", "completed", "success"), landJob("Security review", "completed", "success")) + landPulls("awml-factory[bot]", head),
-		"an unfinished Classify":  landRun("pull_request", "build/issue-120") + landJobs(landJob("test (1.22)", "completed", "success"), landJob("test (stable)", "completed", "success"), landJob("Bug review", "completed", "success"), landJob("Security review", "completed", "success"), landJob("Classify", "in_progress", "")) + landPulls("awml-factory[bot]", head),
-		"reviews that never ran":  landRun("pull_request", "build/issue-120") + landJobs(landJob("test (1.22)", "completed", "success"), landJob("test (stable)", "completed", "success"), landJob("Bug review", "completed", "skipped"), landJob("Security review", "completed", "skipped")) + landPulls("awml-factory[bot]", head),
-		"a moved head":            landRun("pull_request", "build/issue-120") + passed + landPulls("awml-factory[bot]", strings.Repeat("cd", 20)),
+		"a push's run":            landRun("push", "build/issue-120") + passed + landPulls("chrismdp-factory[bot]", head),
+		"a person's branch":       landRun("pull_request", "scones") + passed + landPulls("chrismdp-factory[bot]", head),
+		"a failed review":         landRun("pull_request", "build/issue-120") + landJobs(landJob("test (1.22)", "completed", "success"), landJob("test (stable)", "completed", "success"), landJob("Bug review", "completed", "failure"), landJob("Security review", "completed", "success"), landJob("Classify", "completed", "skipped")) + landPulls("chrismdp-factory[bot]", head),
+		"a failed test":           landRun("pull_request", "build/issue-120") + landJobs(landJob("test (1.22)", "completed", "failure"), landJob("test (stable)", "completed", "success"), landJob("Bug review", "completed", "success"), landJob("Security review", "completed", "success")) + landPulls("chrismdp-factory[bot]", head),
+		"an unfinished Classify":  landRun("pull_request", "build/issue-120") + landJobs(landJob("test (1.22)", "completed", "success"), landJob("test (stable)", "completed", "success"), landJob("Bug review", "completed", "success"), landJob("Security review", "completed", "success"), landJob("Classify", "in_progress", "")) + landPulls("chrismdp-factory[bot]", head),
+		"reviews that never ran":  landRun("pull_request", "build/issue-120") + landJobs(landJob("test (1.22)", "completed", "success"), landJob("test (stable)", "completed", "success"), landJob("Bug review", "completed", "skipped"), landJob("Security review", "completed", "skipped")) + landPulls("chrismdp-factory[bot]", head),
+		"a moved head":            landRun("pull_request", "build/issue-120") + passed + landPulls("chrismdp-factory[bot]", strings.Repeat("cd", 20)),
 		"a person's pull request": landRun("pull_request", "build/issue-120") + passed + landPulls("someone", head),
 		"a person named as the app": landRun("pull_request", "build/issue-120") + passed +
-			strings.Replace(landPulls("awml-factory[bot]", head), `"type": "Bot"}}]`, `"type": "User"}}]`, 1),
+			strings.Replace(landPulls("chrismdp-factory[bot]", head), `"type": "Bot"}}]`, `"type": "User"}}]`, 1),
 		"no open pull request": landRun("pull_request", "build/issue-120") + passed + landPulls("", head),
-		"a fork's run":         fromAFork(landRun("pull_request", "build/issue-120")) + passed + landPulls("awml-factory[bot]", head),
+		"a fork's run":         fromAFork(landRun("pull_request", "build/issue-120")) + passed + landPulls("chrismdp-factory[bot]", head),
 		// A re-run of a run whose earlier attempt passed every required check, when land acted on it
 		// already, so it doesn't ask again.
-		"a re-run of a run that passed": reRun(landRun("pull_request", "build/issue-120")) + passed + landPulls("awml-factory[bot]", head) + `
+		"a re-run of a run that passed": reRun(landRun("pull_request", "build/issue-120")) + passed + landPulls("chrismdp-factory[bot]", head) + `
   "api --paginate repos/owner/repo/actions/runs/77/attempts/1/jobs"*) answer <<< '{"jobs": [
     {"name": "test (1.22)", "conclusion": "success"}, {"name": "test (stable)", "conclusion": "success"},
     {"name": "Bug review", "conclusion": "success"}, {"name": "Security review", "conclusion": "success"}]}' ;;`,
 	}
 	// A re-run of a run whose first attempt failed a check is the first that passed, so land acts.
 	again := newRehearsal(t)
-	again.run(ready, map[string]string{"CI_RUN": "77"}, reRun(landRun("pull_request", "build/issue-120"))+passed+landPulls("awml-factory[bot]", head)+`
+	again.run(ready, map[string]string{"CI_RUN": "77"}, reRun(landRun("pull_request", "build/issue-120"))+passed+landPulls("chrismdp-factory[bot]", head)+`
   "api --paginate repos/owner/repo/actions/runs/77/attempts/1/jobs"*) answer <<< '{"jobs": [
     {"name": "test (1.22)", "conclusion": "failure"}, {"name": "test (stable)", "conclusion": "success"},
     {"name": "Bug review", "conclusion": "success"}, {"name": "Security review", "conclusion": "success"}]}' ;;`)
@@ -203,7 +203,7 @@ func rehearseJudgeWith(t *testing.T, files map[string]string, branchChanges, mai
 // findings and Classify's verdict, and can only move the verdict towards ask: a fix commit, or a
 // Nit left unfixed, means at least show; a commit that isn't the factory's, or no verdict, means ask.
 func TestLandJudgesThePushedCommit(t *testing.T) {
-	const app = "41+awml-factory[bot]@users.noreply.github.com"
+	const app = "41+chrismdp-factory[bot]@users.noreply.github.com"
 	type made = struct{ author, message string }
 	ship := `{"annotation_level": "notice", "title": "Verdict", "message": "ship"}`
 	nit := `[{"annotation_level": "warning", "title": "Nit: A clearer name", "path": "recipes.md", "start_line": 1, "message": "Say it."}]`
@@ -372,7 +372,7 @@ func TestLandAsksWhenClassifyEndedBadly(t *testing.T) {
 	for conclusion, passed := range map[string]string{"success": "true", "failure": "false", "cancelled": "false", "timed_out": "false"} {
 		r := newRehearsal(t)
 		r.run(ready, map[string]string{"CI_RUN": "77"}, landRun("pull_request", "build/issue-120")+
-			landJobs(append(append([]string{}, required...), landJob("Classify", "completed", conclusion))...)+landPulls("awml-factory[bot]", head))
+			landJobs(append(append([]string{}, required...), landJob("Classify", "completed", conclusion))...)+landPulls("chrismdp-factory[bot]", head))
 		r.mustPass()
 		if r.outputs["ready"] != "true" || r.outputs["classify_passed"] != passed {
 			t.Errorf("with Classify %s, land read %v, want ready with classify_passed=%s", conclusion, r.outputs, passed)
@@ -380,13 +380,13 @@ func TestLandAsksWhenClassifyEndedBadly(t *testing.T) {
 	}
 	r := newRehearsal(t)
 	r.run(ready, map[string]string{"CI_RUN": "77"}, landRun("pull_request", "build/issue-120")+
-		landJobs(append(append([]string{}, required...), landJob("Classify", "completed", "skipped"))...)+landPulls("awml-factory[bot]", head))
+		landJobs(append(append([]string{}, required...), landJob("Classify", "completed", "skipped"))...)+landPulls("chrismdp-factory[bot]", head))
 	r.mustPass()
 	if r.outputs["classify_passed"] != "false" {
 		t.Errorf("with Classify skipped on a factory branch, land read %v, want no verdict", r.outputs)
 	}
 
-	const app = "41+awml-factory[bot]@users.noreply.github.com"
+	const app = "41+chrismdp-factory[bot]@users.noreply.github.com"
 	judged := rehearseJudge(t, []struct{ author, message string }{{app, "Add scones"}}, "[]",
 		`{"annotation_level": "notice", "title": "Verdict", "message": "ship"}`, "false")
 	if judged.outputs["outcome"] != "ask" || !strings.Contains(judged.outputs["reasons"], "Classify gave no verdict") {
@@ -399,7 +399,7 @@ func TestLandAsksWhenClassifyEndedBadly(t *testing.T) {
 // itself had checks other than main's, and the build rule asks about it, as it asks about any
 // change under .github/. Land adds no rule of its own for it.
 func TestLandAsksWhenTheBranchChangesItsCI(t *testing.T) {
-	const app = "41+awml-factory[bot]@users.noreply.github.com"
+	const app = "41+chrismdp-factory[bot]@users.noreply.github.com"
 	ship := `{"annotation_level": "notice", "title": "Verdict", "message": "ship"}`
 	commits := []struct{ author, message string }{{app, "Add scones"}}
 	ci := map[string]string{".github/workflows/ci.yml": "name: CI\n"}
@@ -448,7 +448,7 @@ func TestLandIgnoresAStrangersPullRequestOnTheBranch(t *testing.T) {
 		landJob("Classify", "completed", "success"))
 	r := newRehearsal(t)
 	r.run(ready, map[string]string{"CI_RUN": "77"}, landRun("pull_request", "build/issue-120")+passed+
-		strangersFirst(landPulls("awml-factory[bot]", head), "build/issue-120", head))
+		strangersFirst(landPulls("chrismdp-factory[bot]", head), "build/issue-120", head))
 	r.mustPass()
 	if r.outputs["ready"] != "true" || r.outputs["pr"] != "8" {
 		t.Errorf("with a stranger's newer pull request on the branch, land read %v, want the app's #8", r.outputs)
@@ -470,9 +470,9 @@ func TestLandTellsWhoeverLastAddedTheLabel(t *testing.T) {
 	passed := landJobs(landJob("test (1.22)", "completed", "success"), landJob("test (stable)", "completed", "success"),
 		landJob("Bug review", "completed", "success"), landJob("Security review", "completed", "success"),
 		landJob("Classify", "completed", "success"))
-	pulls := landPulls("awml-factory[bot]", head)
-	byPerson := strings.Replace(pulls, `"actor": {"login": "awml-factory[bot]", "type": "Bot"}}]`, `"actor": {"login": "a-writer", "type": "User"}}]`, 1)
-	byTriager := strings.Replace(pulls, `"actor": {"login": "awml-factory[bot]", "type": "Bot"}}]`, `"actor": {"login": "a-member", "type": "User"}}]`, 1)
+	pulls := landPulls("chrismdp-factory[bot]", head)
+	byPerson := strings.Replace(pulls, `"actor": {"login": "chrismdp-factory[bot]", "type": "Bot"}}]`, `"actor": {"login": "a-writer", "type": "User"}}]`, 1)
+	byTriager := strings.Replace(pulls, `"actor": {"login": "chrismdp-factory[bot]", "type": "Bot"}}]`, `"actor": {"login": "a-member", "type": "User"}}]`, 1)
 	for want, answers := range map[string]string{"owner": pulls, "a-writer": byPerson, "owner ": byTriager} {
 		want = strings.TrimSpace(want)
 		r := newRehearsal(t)
@@ -492,7 +492,7 @@ func TestLandAsksOnceTheBuildLabelIsTakenOff(t *testing.T) {
 	passed := landJobs(landJob("test (1.22)", "completed", "success"), landJob("test (stable)", "completed", "success"),
 		landJob("Bug review", "completed", "success"), landJob("Security review", "completed", "success"),
 		landJob("Classify", "completed", "success"))
-	pulls := landPulls("awml-factory[bot]", head)
+	pulls := landPulls("chrismdp-factory[bot]", head)
 	for want, answers := range map[string]string{"true": pulls,
 		"false": strings.Replace(pulls, `[{"name": "tool"}, {"name": "build"}]`, `[{"name": "tool"}]`, 1)} {
 		r := newRehearsal(t)
@@ -503,7 +503,7 @@ func TestLandAsksOnceTheBuildLabelIsTakenOff(t *testing.T) {
 		}
 	}
 
-	const app = "41+awml-factory[bot]@users.noreply.github.com"
+	const app = "41+chrismdp-factory[bot]@users.noreply.github.com"
 	shipped := rehearseJudge(t, []struct{ author, message string }{{app, "Add scones"}}, "[]",
 		`{"annotation_level": "notice", "title": "Verdict", "message": "ship"}`, "true", "true")
 	if shipped.outputs["outcome"] != "ship" {

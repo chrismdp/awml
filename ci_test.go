@@ -116,13 +116,13 @@ func TestEveryPullRequestIsReviewedOrFailsAtTheGate(t *testing.T) {
 		"the owner's pull request":      {event("owner/repo", "the-owner", "User"), true},
 		"a writer's pull request":       {event("owner/repo", "a-writer", "User"), true},
 		"a maintainer's pull request":   {event("owner/repo", "a-keeper", "User"), true},
-		"the app's pull request":        {event("owner/repo", "awml-factory[bot]", "Bot"), true},
+		"the app's pull request":        {event("owner/repo", "chrismdp-factory[bot]", "Bot"), true},
 		"a fork's pull request":         {event("a-stranger/repo", "the-owner", "User"), false},
 		"a member who may only read":    {event("owner/repo", "a-member", "User"), false},
 		"a stranger's pull request":     {event("owner/repo", "a-stranger", "User"), false},
-		"a user with the app's name":    {event("owner/repo", "awml-factory[bot]", "User"), false},
+		"a user with the app's name":    {event("owner/repo", "chrismdp-factory[bot]", "User"), false},
 		"another bot":                   {event("owner/repo", "dependabot[bot]", "Bot"), false},
-		"a stranger named like the app": {event("owner/repo", "awml-factory", "User"), false},
+		"a stranger named like the app": {event("owner/repo", "chrismdp-factory", "User"), false},
 	} {
 		r := newRehearsal(t)
 		r.run(gate, tt.env, permissions)
@@ -159,7 +159,7 @@ func TestClassifyRunsOnFactoryBranchesAfterBothReviewsAndAlwaysPasses(t *testing
 		t.Errorf("Classify needs %v, want the reviews", got)
 	}
 	for _, want := range []string{"!cancelled()", "needs.review.result == 'success'", "startsWith(github.head_ref, 'build/issue-')",
-		"github.event.pull_request.user.login == 'awml-factory[bot]'", "github.event.pull_request.user.type == 'Bot'"} {
+		"github.event.pull_request.user.login == 'chrismdp-factory[bot]'", "github.event.pull_request.user.type == 'Bot'"} {
 		if !strings.Contains(classify.If, want) {
 			t.Errorf("Classify runs if %q, which lacks %s", classify.If, want)
 		}
