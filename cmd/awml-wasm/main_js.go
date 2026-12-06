@@ -125,6 +125,22 @@ func main() {
 		}
 		return encoded(awml.GraphSources(sources, optionalImplementation(args)))
 	})
+	// __awmlDiff gives what changed between two files of one workflow, each given as a list of one,
+	// as awml diff does.
+	expose("__awmlDiff", func(args []js.Value) string {
+		old, err := given(args[0].String())
+		if err != nil {
+			return errorJSON(err.Error())
+		}
+		new, err := given(args[1].String())
+		if err != nil {
+			return errorJSON(err.Error())
+		}
+		if len(old) != 1 || len(new) != 1 {
+			return errorJSON("diff compares one file with one other")
+		}
+		return encoded(awml.DiffSources(old[0], new[0]))
+	})
 	select {}
 }
 
