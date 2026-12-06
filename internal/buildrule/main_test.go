@@ -158,7 +158,7 @@ func TestEvaluateRejectsUnreadableRecords(t *testing.T) {
 // message carries, means at least show. A commit the factory's app didn't both write and commit,
 // or a merge, asks, since only a person can say what it brings.
 func TestEvaluateTheBranchsCommits(t *testing.T) {
-	const app = "Factory <41+awml-factory[bot]@users.noreply.github.com>"
+	const app = "Factory <41+chrismdp-factory[bot]@users.noreply.github.com>"
 	const person = "A Person <person@example.invalid>"
 	type made struct {
 		author, committer, message string
@@ -201,7 +201,7 @@ func TestEvaluateTheBranchsCommits(t *testing.T) {
 		},
 		{
 			name:    "a commit that only claims the app's name",
-			commits: []made{{"Factory <awml-factory[bot]@example.invalid>", app, "Build\n"}},
+			commits: []made{{"Factory <chrismdp-factory[bot]@example.invalid>", app, "Build\n"}},
 			outcome: "ask",
 			reason:  "A commit since main isn't the factory's.",
 		},
@@ -239,7 +239,7 @@ func TestEvaluateTheBranchsCommits(t *testing.T) {
 		runGit(t, repo, "checkout", "-q", "-")
 		stage(t, repo, "other.go", "package main\n")
 		commitAs(t, repo, app, app, "Other\n")
-		runGit(t, repo, "-c", "user.name=Factory", "-c", "user.email=41+awml-factory[bot]@users.noreply.github.com",
+		runGit(t, repo, "-c", "user.name=Factory", "-c", "user.email=41+chrismdp-factory[bot]@users.noreply.github.com",
 			"merge", "-q", "--no-edit", "side")
 		head := gitOutput(t, repo, "rev-parse", "HEAD")
 		judgeAt(t, repo, base, head)

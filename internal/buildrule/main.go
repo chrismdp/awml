@@ -75,7 +75,7 @@ type verdict struct {
 const fixLine = "Fixed-by: fix-review-findings"
 
 // The login of the factory's app, whose noreply address the factory's own commits carry.
-const factoryApp = "awml-factory[bot]"
+const factoryApp = "chrismdp-factory[bot]"
 
 func main() {
 	repo := flag.String("repo", ".", "repository with the judged commit's tree in its index, at its base on main")

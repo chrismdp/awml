@@ -328,7 +328,7 @@ func TestABuildOpensItsPullRequestOnlyIfNoneIsOpen(t *testing.T) {
 		r.write("pictures-left-out.txt", "")
 		listed := "[]"
 		if isOpen {
-			listed = `[{"number": 7, "head": {"repo": {"full_name": "owner/repo"}}, "user": {"login": "awml-factory[bot]", "type": "Bot"}}]`
+			listed = `[{"number": 7, "head": {"repo": {"full_name": "owner/repo"}}, "user": {"login": "chrismdp-factory[bot]", "type": "Bot"}}]`
 		}
 		env := map[string]string{"ISSUE": "120", "BRANCH": "build/issue-120", "CHANGE_DIR": filepath.Join(r.temp, "change"),
 			"PICTURES": filepath.Join(r.temp, "pictures.txt"), "PICTURES_LEFT_OUT": filepath.Join(r.temp, "pictures-left-out.txt")}
@@ -524,13 +524,13 @@ func TestTheBuildDescribesOnlyItsOwnPullRequest(t *testing.T) {
 		r.write("pictures-left-out.txt", "")
 		app := ""
 		if ours {
-			app = `, {"number": 7, "head": {"repo": {"full_name": "owner/repo"}}, "user": {"login": "awml-factory[bot]", "type": "Bot"}}`
+			app = `, {"number": 7, "head": {"repo": {"full_name": "owner/repo"}}, "user": {"login": "chrismdp-factory[bot]", "type": "Bot"}}`
 		}
 		r.run(describe, map[string]string{"ISSUE": "120", "BRANCH": "build/issue-120", "CHANGE_DIR": filepath.Join(r.temp, "change"),
 			"PICTURES": filepath.Join(r.temp, "pictures.txt"), "PICTURES_LEFT_OUT": filepath.Join(r.temp, "pictures-left-out.txt")}, `
   "api repos/owner/repo/pulls?head=owner:build/issue-120&base=main&state=open"*) answer <<< '[
     {"number": 99, "head": {"repo": {"full_name": "owner/repo"}}, "user": {"login": "a-stranger", "type": "User"}},
-    {"number": 98, "head": {"repo": {"full_name": "a-stranger/repo"}}, "user": {"login": "awml-factory[bot]", "type": "Bot"}}`+app+`]' ;;
+    {"number": 98, "head": {"repo": {"full_name": "a-stranger/repo"}}, "user": {"login": "chrismdp-factory[bot]", "type": "Bot"}}`+app+`]' ;;
   "pr edit 7 "*) ;;`)
 		r.mustPass()
 		want := map[bool]string{true: "7", false: ""}[ours]
@@ -540,14 +540,14 @@ func TestTheBuildDescribesOnlyItsOwnPullRequest(t *testing.T) {
 	}
 }
 
-// The other workflows know the factory's commits by the app's login, awml-factory[bot], so the build
+// The other workflows know the factory's commits by the app's login, chrismdp-factory[bot], so the build
 // and the fixer commit as it and refuse to commit as any other app.
 func TestTheBuildAndTheFixerCommitAsTheFactorysApp(t *testing.T) {
 	for _, at := range []struct{ file, job string }{{"build.yml", "open"}, {"fix.yml", "write"}} {
 		push, _ := readFactoryWorkflow(t, at.file).Jobs[at.job].step(t, "push")
 		r := newRehearsal(t)
 		r.run(push, map[string]string{"APP_SLUG": "another-app", "ISSUE": "120", "HEAD_SHA": strings.Repeat("ab", 20)}, "")
-		if !r.failed || r.calls != "" || !strings.Contains(r.printed, "awml-factory") {
+		if !r.failed || r.calls != "" || !strings.Contains(r.printed, "chrismdp-factory") {
 			t.Errorf("%s's push went on as another-app, or didn't say why:\n%s%s", at.file, r.printed, r.calls)
 		}
 	}
@@ -639,9 +639,9 @@ func TestTheBuildLabelCountsOnlyFromSomeoneWhoCanWrite(t *testing.T) {
 	}{
 		{"the owner", "the-owner", "User", true},
 		{"a writer", "a-writer", "User", true},
-		{"the app's bot", "awml-factory[bot]", "Bot", true},
+		{"the app's bot", "chrismdp-factory[bot]", "Bot", true},
 		{"a triager", "a-member", "User", false},
-		{"a user named as the app", "awml-factory[bot]", "User", false},
+		{"a user named as the app", "chrismdp-factory[bot]", "User", false},
 		{"a deleted account", "ghost", "User", false},
 	} {
 		r := newRehearsal(t)

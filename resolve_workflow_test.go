@@ -75,7 +75,7 @@ func TestResolveRebasesWithGitAloneFirst(t *testing.T) {
 	gitIn(t, r.root, "clone", "-q", "--branch", "main", origin, work)
 	r.dir = work
 	r.run(find, map[string]string{"GITHUB_SHA": main}, `
-  "api users/awml-factory%5Bbot%5D --jq .id") echo 41 ;;
+  "api users/chrismdp-factory%5Bbot%5D --jq .id") echo 41 ;;
   "api --paginate repos/owner/repo/pulls?state=open&per_page=100 --jq .[].number") printf '5\n6\n' ;;`+
 		resolvePull("5", "clean", clean)+resolvePull("6", "clashing", conflicting))
 	r.mustPass()
@@ -97,7 +97,7 @@ func TestResolveRebasesWithGitAloneFirst(t *testing.T) {
 	gitIn(t, r.root, "clone", "-q", origin, check)
 	gitIn(t, check, "fetch", "-q", filepath.Join(r.temp, "rebased", "5.bundle"), "HEAD:refs/rebased")
 	if got := gitIn(t, check, "log", "-1", "--format=%an <%ae> %cn <%ce>", "refs/rebased"); got !=
-		"A baker <baker@example.com> awml-factory[bot] <41+awml-factory[bot]@users.noreply.github.com>" {
+		"A baker <baker@example.com> chrismdp-factory[bot] <41+chrismdp-factory[bot]@users.noreply.github.com>" {
 		t.Errorf("the rebased commit is %q, want the person's, committed by the app's bot", got)
 	}
 	if gitIn(t, check, "rev-parse", "refs/rebased^") != main {
@@ -212,7 +212,7 @@ func TestResolveHoldsBackABranchThatTouchesGithub(t *testing.T) {
 	gitIn(t, r.root, "clone", "-q", "--branch", "main", origin, work)
 	r.dir = work
 	r.run(find, map[string]string{"GITHUB_SHA": main}, `
-  "api users/awml-factory%5Bbot%5D --jq .id") echo 41 ;;
+  "api users/chrismdp-factory%5Bbot%5D --jq .id") echo 41 ;;
   "api --paginate repos/owner/repo/pulls?state=open&per_page=100 --jq .[].number") printf '9\n' ;;`+
 		resolvePull("9", "workflow", workflow))
 	r.mustPass()
@@ -249,7 +249,7 @@ func holdsBack(t *testing.T, path string) {
 	gitIn(t, r.root, "clone", "-q", "--branch", "main", origin, work)
 	r.dir = work
 	r.run(find, map[string]string{"GITHUB_SHA": main}, `
-  "api users/awml-factory%5Bbot%5D --jq .id") echo 41 ;;
+  "api users/chrismdp-factory%5Bbot%5D --jq .id") echo 41 ;;
   "api --paginate repos/owner/repo/pulls?state=open&per_page=100 --jq .[].number") printf '9\n' ;;`+
 		resolvePull("9", "npm", head))
 	r.mustPass()
@@ -339,9 +339,9 @@ func TestResolveTouchesOnlyItsOwnPeoplesBranches(t *testing.T) {
 		user, kind, branch string
 		touched            bool
 	}{
-		"the app's build":               {"awml-factory[bot]", "Bot", "build/issue-5", true},
+		"the app's build":               {"chrismdp-factory[bot]", "Bot", "build/issue-5", true},
 		"another bot on a build branch": {"dependabot[bot]", "Bot", "build/issue-5", false},
-		"the app off a build branch":    {"awml-factory[bot]", "Bot", "scones", false},
+		"the app off a build branch":    {"chrismdp-factory[bot]", "Bot", "scones", false},
 		"a writer":                      {"a-writer", "User", "scones", true},
 		"a member who may only read":    {"a-member", "User", "scones", false},
 	} {
@@ -353,7 +353,7 @@ func TestResolveTouchesOnlyItsOwnPeoplesBranches(t *testing.T) {
 		pull := strings.Replace(strings.Replace(resolvePull("5", tt.branch, clean), `"login": "the-owner", "type": "User"`,
 			`"login": "`+tt.user+`", "type": "`+tt.kind+`"`, 1), `"author_association": "OWNER"`, `"author_association": "MEMBER"`, 1)
 		r.run(find, map[string]string{"GITHUB_SHA": main}, `
-  "api users/awml-factory%5Bbot%5D --jq .id") echo 41 ;;
+  "api users/chrismdp-factory%5Bbot%5D --jq .id") echo 41 ;;
   "api --paginate repos/owner/repo/pulls?state=open&per_page=100 --jq .[].number") printf '5\n' ;;`+pull)
 		if tt.touched {
 			r.mustPass()
@@ -384,7 +384,7 @@ func TestResolveHoldsBackABranchByEachOfItsCommits(t *testing.T) {
 	gitIn(t, r.root, "clone", "-q", "--branch", "main", origin, work)
 	r.dir = work
 	r.run(find, map[string]string{"GITHUB_SHA": main}, `
-  "api users/awml-factory%5Bbot%5D --jq .id") echo 41 ;;
+  "api users/chrismdp-factory%5Bbot%5D --jq .id") echo 41 ;;
   "api --paginate repos/owner/repo/pulls?state=open&per_page=100 --jq .[].number") printf '9\n' ;;`+resolvePull("9", "sneaky", head))
 	r.mustPass()
 	if !strings.Contains(r.outputs["pulls"], `"held":true`) {
