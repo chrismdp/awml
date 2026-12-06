@@ -100,6 +100,21 @@ assert.equal(api.graphJSON(sameTimerSources) + "\n", runNative(["graph", ...same
 assert.equal(api.summaryJSON(sameTimerSources) + "\n", runNative(["summary", "--json", ...sameTimer]), "summary of workflows on the same timer");
 assert.equal(api.graph(sameTimerSources).parts.filter((part) => part.kind === "trigger").length, 1, "the timer is drawn once");
 
+// diff gives the same JSON from both for each workflow example against the next, red lines and all.
+const workflowPaths = top.sort().map((path) => path.slice(new URL("../", import.meta.url).pathname.length));
+const workflowSources = [];
+for (const file of workflowPaths) {
+  const source = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
+  if (!/^platform:/m.test(source) && !api.unsound(source).length) workflowSources.push({ file, source });
+}
+let newErrors = 0;
+for (let i = 0; i + 1 < workflowSources.length; i++) {
+  const [old, next] = [workflowSources[i], workflowSources[i + 1]];
+  assert.equal(api.diffJSON(old, next) + "\n", runNative(["diff", old.file, next.file]), `diff of ${old.file} and ${next.file}`);
+  newErrors += api.diff(old, next).errors.new.length;
+}
+assert(newErrors > 0, "no pair of examples gives a new error");
+
 const canonicalPath = new URL("testdata/canonical.yaml", import.meta.url).pathname;
 const canonicalSource = await readFile(canonicalPath, "utf8");
 assert.deepEqual(api.check(canonicalSource), []);
@@ -174,6 +189,19 @@ try {
   assert.equal(api.checks(older).checks.find((check) => check.id === "file.version").result, "fail");
   assert.equal(api.checksJSON(older) + "\n", runNative(["check", "--json", ...older.map(({ file }) => file)], 1), "checks JSON for older files");
   assert.throws(() => api.draw(older[0].source), /upgrade the file with awml convert/);
+
+  // diff compares an older file through its converted graph, and refuses an invalid one, in both.
+  const olderCanonical = { file: `${temporary}/older-canonical.yaml`, source: canonicalSource.replace('awml: "0.11"', 'awml: "0.10"').replace("label: Plan", "label: Plan the bread") };
+  await writeFile(olderCanonical.file, olderCanonical.source);
+  const fromOlder = api.diff(olderCanonical, { file: canonicalPath, source: canonicalSource });
+  assert.deepEqual(fromOlder.parts.changed, [{ id: "plan", fields: [{ field: "label", from: "Plan the bread", to: "Plan" }] }], "diff from a 0.10 file");
+  assert.equal(api.diffJSON(olderCanonical, { file: canonicalPath, source: canonicalSource }) + "\n",
+    runNative(["diff", olderCanonical.file, canonicalPath]), "diff JSON from a 0.10 file");
+  assert.throws(() => api.diff(older[2], canonicalSource), /isn't YAML/);
+  runNativeResult(["diff", older[2].file, canonicalPath], 1);
+  assert.throws(() => api.diff([canonicalSource, canonicalSource], canonicalSource), /one file with one other/);
+  assert.equal(api.diff(canonicalSource, canonicalSource).file, "", "the same file twice has no file diff");
+  assert.match(api.diff(canonicalSource, olderCanonical.source).file, /^--- old\n\+\+\+ new\n/, "a file given as text alone is old or new");
 
   // convert upgrades a file of each older version into one 0.11 file, workflow or platform
   // description, and gives the file awml convert writes, byte for byte.

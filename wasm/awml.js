@@ -119,6 +119,15 @@ async function start(source) {
     graph(sourceText, implementation = "", descriptions = []) {
       return JSON.parse(this.graphJSON(sourceText, implementation, descriptions));
     },
+    // diff gives what changed between two files of one workflow, as awml diff does, each file its
+    // text or { file, source }. Its file is their unified diff, which names a file given as text
+    // alone old or new. It throws what graph throws for either file.
+    diffJSON(oldSources, newSources) {
+      return answer(globalThis.__awmlDiff(JSON.stringify(given(oldSources)), JSON.stringify(given(newSources))));
+    },
+    diff(oldSources, newSources) {
+      return JSON.parse(this.diffJSON(oldSources, newSources));
+    },
   };
 }
 

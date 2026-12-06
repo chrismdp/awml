@@ -21,13 +21,13 @@ func main() {
 	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 }
 
-const usage = "usage: awml [-h] [--version] [--registry URL] {draw,graph,page,check,fit,summary,convert,login,push,pull} ...\n"
+const usage = "usage: awml [-h] [--version] [--registry URL] {draw,graph,page,check,fit,summary,convert,diff,login,push,pull} ...\n"
 
 const help = usage + `
 Draw agentic workflows written in AWML.
 
 positional arguments:
-  {draw,graph,page,check,fit,summary,convert,login,push,pull}
+  {draw,graph,page,check,fit,summary,convert,diff,login,push,pull}
     draw             print a file's Mermaid
     graph            print what a file's drawing shows, as JSON
     page             write one HTML page that draws each file
@@ -35,6 +35,7 @@ positional arguments:
     fit              judge where workflows can run
     summary          count the parts and lines in workflows
     convert          upgrade an older file, or join a legacy pair, into one 0.11 file
+    diff             say what changed between two files of a workflow
     login            save a registry API token
     push             push a new workflow version
     pull             download a workflow or platform version
@@ -84,6 +85,19 @@ positional arguments:
 options:
   -h, --help  show this help message and exit
   --implementation ID  name a legacy pair's implementation (default: default)
+`},
+	"diff": {"usage: awml diff [-h] [--text] old new\n", `
+Compare two files of one workflow, each read as awml graph reads it and converted first if older,
+and print as JSON each part, scope, comment and line added, removed or changed, matched by id, the
+red lines new or fixed, and a unified diff of the files.
+
+positional arguments:
+  old
+  new
+
+options:
+  -h, --help  show this help message and exit
+  --text      print it for a person to read instead
 `},
 	"page": {"usage: awml page [-h] -o OUT files [files ...]\n", `
 positional arguments:
@@ -163,6 +177,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	parts := false
 	failOnErrors := false
 	detail := false
+	text := false
 	private := false
 	var registryFlag *string
 	flags := true
@@ -224,13 +239,15 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			failOnErrors = true
 		case flags && command == "draw" && a == "--detail":
 			detail = true
+		case flags && command == "diff" && a == "--text":
+			text = true
 		case flags && command == "push" && a == "--private":
 			private = true
 		case flags && strings.HasPrefix(a, "-") && a != "-":
 			unknown = append(unknown, a)
 		case command == "":
 			if _, ok := commands[a]; !ok {
-				return fail(usage, "awml", fmt.Sprintf("argument command: invalid choice: '%s' (choose from 'draw', 'graph', 'page', 'check', 'fit', 'summary', 'convert', 'login', 'push', 'pull')", a))
+				return fail(usage, "awml", fmt.Sprintf("argument command: invalid choice: '%s' (choose from 'draw', 'graph', 'page', 'check', 'fit', 'summary', 'convert', 'diff', 'login', 'push', 'pull')", a))
 			}
 			command = a
 		default:
@@ -248,7 +265,10 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	}
 	var missing []string
 	if len(files) == 0 && command != "login" {
-		missing = append(missing, map[string]string{"draw": "files", "graph": "files", "page": "files", "check": "files", "fit": "files", "convert": "file", "summary": "files", "push": "owner/slug, file", "pull": "owner/slug[@n]"}[command])
+		missing = append(missing, map[string]string{"draw": "files", "graph": "files", "page": "files", "check": "files", "fit": "files", "convert": "file", "summary": "files", "diff": "old, new", "push": "owner/slug, file", "pull": "owner/slug[@n]"}[command])
+	}
+	if command == "diff" && len(files) == 1 {
+		missing = append(missing, "new")
 	}
 	if command == "page" && out == nil {
 		missing = append(missing, "-o/--out")
@@ -267,6 +287,9 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	}
 	if command == "pull" && len(files) > 1 {
 		unknown = append(files[1:], unknown...)
+	}
+	if command == "diff" && len(files) > 2 {
+		unknown = append(files[2:], unknown...)
 	}
 	if command == "push" && len(files) == 1 {
 		return fail(commands[command].usage, "awml push", "the following arguments are required: file")
@@ -347,6 +370,21 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		}
 		if err := json.NewEncoder(stdout).Encode(graph); err != nil {
 			fmt.Fprintf(stderr, "awml graph: can't write its output: %s\n", err)
+			return 1
+		}
+		return 0
+	}
+	if command == "diff" {
+		diff, err := awml.DiffSources(given[0], given[1])
+		if err != nil {
+			return refused(err)
+		}
+		if text {
+			fmt.Fprint(stdout, awml.DiffText(diff))
+			return 0
+		}
+		if err := json.NewEncoder(stdout).Encode(diff); err != nil {
+			fmt.Fprintf(stderr, "awml diff: can't write its output: %s\n", err)
 			return 1
 		}
 		return 0
