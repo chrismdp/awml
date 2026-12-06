@@ -128,7 +128,7 @@ func DiffSources(old, new Source) (Diff, error) {
 func diffGraph(source Source) (Graph, map[string]string, error) {
 	if source.Unreadable == "" {
 		if doc, err := Parse(source.Text); err == nil {
-			if file, ok := doc.(*Map); ok && file.has("awml") && file.get("awml") != CurrentFormat && !file.has("platform") {
+			if file, ok := doc.(*Map); ok && isOneOf(file.get("awml"), olderFormats...) && !file.has("platform") {
 				converted, _, _, err := ConvertSources([]Source{source}, "")
 				if err != nil {
 					return Graph{}, nil, err
@@ -429,6 +429,10 @@ func shownValue(v any) string {
 // diffContext is how many unchanged lines a unified diff gives around each change.
 const diffContext = 3
 
+// maxFileDiffLines is the most lines removed and added the files' diff is worked out for. Its memory
+// grows with the square of their number, so past it the diff only says they're too many.
+const maxFileDiffLines = 2000
+
 type diffOp struct {
 	kind byte
 	text string
@@ -440,9 +444,13 @@ func unifiedDiff(oldName, newName, old, new string) string {
 	if old == new {
 		return ""
 	}
-	ops := diffOps(splitLines(old), splitLines(new))
 	var out strings.Builder
 	out.WriteString("--- " + oldName + "\n+++ " + newName + "\n")
+	ops, ok := diffOps(splitLines(old), splitLines(new), maxFileDiffLines)
+	if !ok {
+		fmt.Fprintf(&out, "The files differ in more than %d lines, too many to show.\n", maxFileDiffLines)
+		return out.String()
+	}
 	oldAt, newAt := make([]int, len(ops)+1), make([]int, len(ops)+1)
 	for i, op := range ops {
 		oldAt[i+1], newAt[i+1] = oldAt[i], newAt[i]
@@ -509,14 +517,20 @@ func splitLines(text string) []string {
 }
 
 // diffOps gives the fewest lines to remove from a and add to make b, among those kept, by Myers's
-// algorithm, removals before additions where they meet.
-func diffOps(a, b []string) []diffOp {
+// algorithm, removals before additions where they meet, or not ok where there are more than most.
+// Each round keeps only the diagonals it reads, so the memory grows with the square of the lines
+// removed and added, not with the files' length.
+func diffOps(a, b []string, most int) (ops []diffOp, ok bool) {
 	n, m := len(a), len(b)
 	offset := n + m + 1
 	v := make([]int, 2*offset+1)
 	var trace [][]int
 	for d := 0; d <= n+m; d++ {
-		trace = append(trace, append([]int{}, v...))
+		if d > most {
+			return nil, false
+		}
+		// Round d reads the diagonals -d-1 to d+1.
+		trace = append(trace, append([]int{}, v[offset-d-1:offset+d+2]...))
 		done := false
 		for k := -d; k <= d && !done; k += 2 {
 			x := v[offset+k-1] + 1
@@ -534,16 +548,15 @@ func diffOps(a, b []string) []diffOp {
 			break
 		}
 	}
-	var ops []diffOp
 	x, y := n, m
 	for d := len(trace) - 1; d >= 0; d-- {
-		v := trace[d]
+		v, at := trace[d], d+1
 		k := x - y
 		previous := k - 1
-		if k == -d || k != d && v[offset+k-1] < v[offset+k+1] {
+		if k == -d || k != d && v[at+k-1] < v[at+k+1] {
 			previous = k + 1
 		}
-		px := v[offset+previous]
+		px := v[at+previous]
 		py := px - previous
 		for x > px && y > py {
 			ops = append(ops, diffOp{' ', a[x-1]})
@@ -570,5 +583,5 @@ func diffOps(a, b []string) []diffOp {
 		sort.SliceStable(ops[start:end], func(i, j int) bool { return ops[start+i].kind == '-' && ops[start+j].kind == '+' })
 		start = end + 1
 	}
-	return ops
+	return ops, true
 }

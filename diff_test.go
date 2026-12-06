@@ -2,8 +2,10 @@ package awml
 
 import (
 	"encoding/json"
+	"fmt"
 	"math/rand"
 	"reflect"
+	goruntime "runtime"
 	"strings"
 	"testing"
 )
@@ -186,6 +188,16 @@ func TestDiffRefusesAnInvalidFileAsGraphDoes(t *testing.T) {
 	if graphErr == nil || err == nil || err.Error() != graphErr.Error() {
 		t.Errorf("diff refused %v, graph %v", err, graphErr)
 	}
+	// Only a file of an older version is converted: one of an unknown version, or with its version
+	// unquoted, is refused as graph refuses it.
+	for _, version := range []string{`awml: "1.0"`, `awml: 0.11`, `awml: 0.10`} {
+		bad := strings.Replace(good, currentAwml, version, 1)
+		_, graphErr := GraphSources([]Source{{File: "new.yaml", Text: []byte(bad)}}, "")
+		_, err := DiffSources(Source{File: "old.yaml", Text: []byte(good)}, Source{File: "new.yaml", Text: []byte(bad)})
+		if graphErr == nil || err == nil || err.Error() != graphErr.Error() {
+			t.Errorf("with %s diff refused %v, graph %v", version, err, graphErr)
+		}
+	}
 	description := currentAwml + "\nplatform: { id: scripts, label: Scripts }\noff_for_up_to: PT0S\nsteps: code\nagents: []\ncalls: any\nholds: []\n"
 	if _, err := DiffSources(Source{File: "old.yaml", Text: []byte(description)}, Source{File: "new.yaml", Text: []byte(good)}); err == nil {
 		t.Error("diff took a platform description")
@@ -232,7 +244,8 @@ func TestTheFilesDiffKeepsEveryLineOfBoth(t *testing.T) {
 	for n := 0; n < 500; n++ {
 		a, b := text(), text()
 		var old, new []string
-		for _, op := range diffOps(a, b) {
+		ops, _ := diffOps(a, b, len(a)+len(b))
+		for _, op := range ops {
 			if op.kind != '+' {
 				old = append(old, op.text)
 			}
@@ -243,6 +256,40 @@ func TestTheFilesDiffKeepsEveryLineOfBoth(t *testing.T) {
 		if strings.Join(old, "") != strings.Join(a, "") || strings.Join(new, "") != strings.Join(b, "") {
 			t.Fatalf("the diff of %q and %q loses lines", a, b)
 		}
+	}
+}
+
+func TestTheFilesDiffKeepsItsMemoryToTheChange(t *testing.T) {
+	var old, new strings.Builder
+	for i := 0; i < 5000; i++ {
+		fmt.Fprintf(&old, "line %d\n", i)
+		if i%5 == 0 {
+			fmt.Fprintf(&new, "changed %d\n", i)
+		} else {
+			fmt.Fprintf(&new, "line %d\n", i)
+		}
+	}
+	var before, after goruntime.MemStats
+	goruntime.ReadMemStats(&before)
+	got := unifiedDiff("old.yaml", "new.yaml", old.String(), new.String())
+	goruntime.ReadMemStats(&after)
+	if !strings.Contains(got, "-line 4995\n+changed 4995\n") {
+		t.Errorf("the diff of 1,000 lines changed misses the last: %q", got[len(got)-200:])
+	}
+	if used := after.TotalAlloc - before.TotalAlloc; used > 64<<20 {
+		t.Errorf("the diff of two files of 5,000 lines, 1,000 changed, took %d MB", used>>20)
+	}
+}
+
+func TestTheFilesDiffSaysWhenTheyDifferInTooManyLines(t *testing.T) {
+	var old, new strings.Builder
+	for i := 0; i < 3000; i++ {
+		fmt.Fprintf(&old, "old %d\n", i)
+		fmt.Fprintf(&new, "new %d\n", i)
+	}
+	want := fmt.Sprintf("--- old.yaml\n+++ new.yaml\nThe files differ in more than %d lines, too many to show.\n", maxFileDiffLines)
+	if got := unifiedDiff("old.yaml", "new.yaml", old.String(), new.String()); got != want {
+		t.Errorf("two files of 3,000 lines, none the same, gave %.200q", got)
 	}
 }
 
